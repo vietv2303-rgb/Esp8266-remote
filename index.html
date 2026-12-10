@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>5 AC &amp; 5 TV Remote Controller</title>
+  <style>
+    body { font-family: Arial, sans-serif; text-align: center; margin: 16px; background: #f4f4f9; }
+    .badge { display: inline-block; padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: bold; margin-top: 8px; }
+    .offline { background: #fdecea; color: #b71c1c; border: 1px solid #f5c6cb; }
+    .online { background: #e8f5e9; color: #1b5e20; border: 1px solid #a5d6a7; }
+    .box { max-width: 380px; margin: 14px auto; padding: 14px; background: white; border-radius: 12px; box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
+    .dev-tabs { display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+    .tab-btn { padding: 7px 11px; border: 1px solid #ccc; background: #f8f9fa; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 13px; }
+    .tab-btn.active { background: #1976d2; color: #fff; border-color: #1976d2; }
+    .btn-on { background: #2e7d32; color: white; padding: 13px 16px; font-size: 15px; border: none; border-radius: 10px; cursor: pointer; width: 135px; margin: 4px; }
+    .btn-off { background: #f44336; color: white; padding: 13px 16px; font-size: 15px; border: none; border-radius: 10px; cursor: pointer; width: 135px; margin: 4px; }
+    .btn-ctrl { background: #ff9800; color: white; padding: 13px 16px; font-size: 15px; border: none; border-radius: 10px; cursor: pointer; width: 135px; margin: 4px; }
+    .btn-tv-on { background: #1976d2; color: white; padding: 13px 16px; font-size: 15px; border: none; border-radius: 10px; cursor: pointer; width: 135px; margin: 4px; }
+    .btn-tv-off { background: #455a64; color: white; padding: 13px 16px; font-size: 15px; border: none; border-radius: 10px; cursor: pointer; width: 135px; margin: 4px; }
+    .btn-tv-vol { background: #0288d1; color: white; padding: 13px 16px; font-size: 15px; border: none; border-radius: 10px; cursor: pointer; width: 135px; margin: 4px; }
+    .btn-tv-num { background: #00796b; color: white; padding: 12px 10px; font-size: 15px; border: none; border-radius: 10px; cursor: pointer; width: 64px; margin: 4px; }
+    .btn-tv-nav { background: #5e35b1; color: white; padding: 13px 16px; font-size: 15px; border: none; border-radius: 10px; cursor: pointer; width: 135px; margin: 4px; }
+    .temp-display { font-size: 21px; font-weight: bold; color: #333; margin: 8px; }
+    input, select { padding: 8px; margin: 5px; border-radius: 6px; border: 1px solid #ccc; width: 90%; box-sizing: border-box; }
+    .btn-save { background: #00796b; color: white; padding: 10px 16px; font-size: 15px; border: none; border-radius: 8px; cursor: pointer; margin-top: 6px; }
+    .status { font-size: 13px; color: #444; background: #eef2f7; padding: 8px; border-radius: 8px; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <h2>5 AC &amp; 5 TV Remote Controller</h2>
+  <div style="font-size:13px;color:#555;">AP Wi-Fi: <b id="apName">Optoma_AC_Remote</b> | IP: <b>192.168.4.1</b></div>
+  <div id="connBadge" class="badge offline">ESP Wi-Fi Not Connected (Preview Mode)</div>
+
+  <div class="box">
+    <h3>Air Conditioners (AC 1 - AC 5)</h3>
+    <div id="acTabs" class="dev-tabs">
+      <button class="tab-btn active" onclick="selectAc(1, this)">AC 1</button>
+      <button class="tab-btn" onclick="selectAc(2, this)">AC 2</button>
+      <button class="tab-btn" onclick="selectAc(3, this)">AC 3</button>
+      <button class="tab-btn" onclick="selectAc(4, this)">AC 4</button>
+      <button class="tab-btn" onclick="selectAc(5, this)">AC 5</button>
+    </div>
+    <div>Selected: <b id="acLabel">AC 1</b></div>
+    <button class="btn-on" onclick="sendAcCmd('on')">POWER ON</button>
+    <button class="btn-off" onclick="sendAcCmd('off')">POWER OFF</button>
+    <div class="temp-display">Temperature: <span id="acTempVal">16</span>C</div>
+    <button class="btn-ctrl" onclick="sendAcCmd('down')">TEMP -</button>
+    <button class="btn-ctrl" onclick="sendAcCmd('up')">TEMP +</button>
+  </div>
+
+  <div class="box">
+    <h3>TVs (TV 1 - TV 5)</h3>
+    <div id="tvTabs" class="dev-tabs">
+      <button class="tab-btn active" onclick="selectTv(1, this)">TV 1</button>
+      <button class="tab-btn" onclick="selectTv(2, this)">TV 2</button>
+      <button class="tab-btn" onclick="selectTv(3, this)">TV 3</button>
+      <button class="tab-btn" onclick="selectTv(4, this)">TV 4</button>
+      <button class="tab-btn" onclick="selectTv(5, this)">TV 5</button>
+    </div>
+    <div>Selected: <b id="tvLabel">TV 1</b></div>
+    <button class="btn-tv-on" onclick="sendTvCmd('power')">TV POWER</button>
+    <button class="btn-tv-off" onclick="sendTvCmd('off')">TV OFF</button><br>
+    <button class="btn-tv-vol" onclick="sendTvCmd('voldown')">TV VOL -</button>
+    <button class="btn-tv-vol" onclick="sendTvCmd('volup')">TV VOL +</button><br>
+    <button class="btn-tv-num" onclick="sendTvCmd('num1')">1</button>
+    <button class="btn-tv-num" onclick="sendTvCmd('num2')">2</button>
+    <button class="btn-tv-num" onclick="sendTvCmd('num3')">3</button>
+    <button class="btn-tv-num" onclick="sendTvCmd('num4')">4</button><br>
+    <button class="btn-tv-nav" onclick="sendTvCmd('back')">TV BACK</button>
+    <button class="btn-tv-nav" onclick="sendTvCmd('home')">TV HOME</button>
+  </div>
+
+  <div class="box">
+    <h3>Learn Code for Existing Button (5 AC &amp; 5 TV)</h3>
+    <select id="learnTarget"></select><br>
+    <button class="btn-save" type="button" onclick="startLearn()">Learn Button (6s)</button>
+    <div id="learnStatus" class="status">Select an existing button from AC 1..5 or TV 1..5 to learn an IR code.</div>
+  </div>
+
+  <div class="box">
+    <h3>AP Wi-Fi Settings</h3>
+    <input id="wifiSsid" type="text" value="Optoma_AC_Remote" placeholder="Wi-Fi SSID" required><br>
+    <input id="wifiPass" type="password" value="12345678" minlength="8" placeholder="Password (>= 8 chars)" required><br>
+    <button class="btn-save" type="button" onclick="saveWifi()">Save AP Wi-Fi</button>
+  </div>
+
+  <script>
+    const ESP_BASE = "http://192.168.4.1";
+    let currentAc = 1;
+    let currentTv = 1;
+    const acTemps = { 1: 16, 2: 16, 3: 16, 4: 16, 5: 16 };
+
+    const badge = document.getElementById("connBadge");
+    const acLabel = document.getElementById("acLabel");
+    const tvLabel = document.getElementById("tvLabel");
+    const acTempVal = document.getElementById("acTempVal");
+    const learnTarget = document.getElementById("learnTarget");
+    const learnStatus = document.getElementById("learnStatus");
+    const apName = document.getElementById("apName");
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+
+    function populateLearnOptions() {
+      const items = [];
+      for (let i = 1; i <= 5; i++) {
+        items.push(`<option value="ac${i}_on">AC ${i} - POWER ON</option>`);
+        items.push(`<option value="ac${i}_off">AC ${i} - POWER OFF</option>`);
+        for (let t = 16; t <= 23; t++) {
+          items.push(`<option value="ac${i}_${t}c">AC ${i} - ${t}C</option>`);
+        }
+      }
+      for (let i = 1; i <= 5; i++) {
+        items.push(`<option value="tv${i}_power">TV ${i} - TV POWER</option>`);
+        items.push(`<option value="tv${i}_off">TV ${i} - TV OFF</option>`);
+        items.push(`<option value="tv${i}_voldown">TV ${i} - TV VOL -</option>`);
+        items.push(`<option value="tv${i}_volup">TV ${i} - TV VOL +</option>`);
+        items.push(`<option value="tv${i}_num1">TV ${i} - 1</option>`);
+        items.push(`<option value="tv${i}_num2">TV ${i} - 2</option>`);
+        items.push(`<option value="tv${i}_num3">TV ${i} - 3</option>`);
+        items.push(`<option value="tv${i}_num4">TV ${i} - 4</option>`);
+        items.push(`<option value="tv${i}_back">TV ${i} - TV BACK</option>`);
+        items.push(`<option value="tv${i}_home">TV ${i} - TV HOME</option>`);
+      }
+      learnTarget.innerHTML = items.join("");
+    }
+
+    function selectAc(num, btnEl) {
+      currentAc = num;
+      acLabel.textContent = `AC ${num}`;
+      acTempVal.textContent = acTemps[num];
+      document.querySelectorAll("#acTabs .tab-btn").forEach(b => b.classList.remove("active"));
+      if (btnEl) btnEl.classList.add("active");
+    }
+
+    function selectTv(num, btnEl) {
+      currentTv = num;
+      tvLabel.textContent = `TV ${num}`;
+      document.querySelectorAll("#tvTabs .tab-btn").forEach(b => b.classList.remove("active"));
+      if (btnEl) btnEl.classList.add("active");
+    }
+
+    async function pollEsp() {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 1200);
+      try {
+        const res = await fetch(`${ESP_BASE}/ping`, { signal: ctrl.signal });
+        clearTimeout(timer);
+        if (!res.ok) throw new Error("HTTP");
+        const data = await res.json();
+        badge.textContent = "ESP Connected - Ready to Control";
+        badge.className = "badge online";
+        if (data.ssid) apName.textContent = data.ssid;
+        if (data.status) learnStatus.textContent = data.status;
+        if (Array.isArray(data.acTemps) && data.acTemps.length === 5) {
+          for (let i = 0; i < 5; i++) acTemps[i + 1] = data.acTemps[i];
+          acTempVal.textContent = acTemps[currentAc];
+        }
+      } catch (e) {
+        clearTimeout(timer);
+        badge.textContent = "ESP Wi-Fi Not Connected (Preview Mode)";
+        badge.className = "badge offline";
+      }
+    }
+
+    async function postCmd(path, bodyStr = "") {
+      try {
+        const opts = { method: "POST" };
+        if (bodyStr) {
+          opts.headers = { "Content-Type": "application/x-www-form-urlencoded" };
+          opts.body = bodyStr;
+        }
+        const res = await fetch(`${ESP_BASE}${path}`, opts);
+        const data = await res.json();
+        if (typeof data.temp === "number") {
+          acTemps[currentAc] = data.temp;
+          acTempVal.textContent = data.temp;
+        }
+        if (data.status) learnStatus.textContent = data.status;
+        badge.textContent = "ESP Connected - Ready to Control";
+        badge.className = "badge online";
+      } catch (err) {
+        learnStatus.textContent = "Not connected to ESP Wi-Fi (192.168.4.1). Please connect to the ESP AP first.";
+      }
+    }
+
+    function sendAcCmd(action) { postCmd(`/ac/${currentAc}/${action}`); }
+    function sendTvCmd(action) { postCmd(`/tv/${currentTv}/${action}`); }
+    function startLearn() { postCmd("/learn", `target=${encodeURIComponent(learnTarget.value)}`); }
+    function saveWifi() {
+      const ssid = document.getElementById("wifiSsid").value.trim();
+      const pass = document.getElementById("wifiPass").value;
+      postCmd("/wifi", `ssid=${encodeURIComponent(ssid)}&pass=${encodeURIComponent(pass)}`);
+    }
+
+    populateLearnOptions();
+    pollEsp();
+    setInterval(pollEsp, 2000);
+  </script>
+</body>
+</html>
