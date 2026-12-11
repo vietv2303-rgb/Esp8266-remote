@@ -75,7 +75,7 @@
     <h3>Learn Code for Existing Button (5 AC &amp; 5 TV)</h3>
     <select id="learnTarget"></select><br>
     <button class="btn-save" type="button" onclick="startLearn()">Learn Button (6s)</button>
-    <div id="learnStatus" class="status">Select an existing button from AC 1..5 or TV 1..5 to learn an IR code.</div>
+    <div id="learnStatus" class="status">Not connected to ESP Wi-Fi (192.168.4.1). Please connect to the ESP AP first.</div>
   </div>
 
   <div class="box">
@@ -98,10 +98,6 @@
     const learnTarget = document.getElementById("learnTarget");
     const learnStatus = document.getElementById("learnStatus");
     const apName = document.getElementById("apName");
-
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("./sw.js").catch(() => {});
-    }
 
     function populateLearnOptions() {
       const items = [];
@@ -152,7 +148,12 @@
         const data = await res.json();
         badge.textContent = "ESP Connected - Ready to Control";
         badge.className = "badge online";
-        if (data.ssid) apName.textContent = data.ssid;
+        if (data.ssid) {
+          apName.textContent = data.ssid;
+          if (document.activeElement !== document.getElementById("wifiSsid")) {
+            document.getElementById("wifiSsid").value = data.ssid;
+          }
+        }
         if (data.status) learnStatus.textContent = data.status;
         if (Array.isArray(data.acTemps) && data.acTemps.length === 5) {
           for (let i = 0; i < 5; i++) acTemps[i + 1] = data.acTemps[i];
