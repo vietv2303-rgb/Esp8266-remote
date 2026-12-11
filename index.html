@@ -30,7 +30,7 @@
 <body>
   <h2>5 AC &amp; 5 TV Remote Controller</h2>
   <div style="font-size:13px;color:#555;">AP Wi-Fi: <b id="apName">Optoma_AC_Remote</b> | IP: <b>192.168.4.1</b></div>
-  <div id="connBadge" class="badge offline">ESP Wi-Fi Not Connected (Preview Mode)</div>
+  <div id="connBadge" class="badge offline">ESP Wi-Fi Not Connected</div>
 
   <div class="box">
     <h3>Air Conditioners (AC 1 - AC 5)</h3>
@@ -75,7 +75,7 @@
     <h3>Learn Code for Existing Button (5 AC &amp; 5 TV)</h3>
     <select id="learnTarget"></select><br>
     <button class="btn-save" type="button" onclick="startLearn()">Learn Button (6s)</button>
-    <div id="learnStatus" class="status">Not connected to ESP Wi-Fi (192.168.4.1). Please connect to the ESP AP first.</div>
+    <div id="learnStatus" class="status">Select an existing button from AC 1..5 or TV 1..5 to learn an IR code.</div>
   </div>
 
   <div class="box">
@@ -86,7 +86,7 @@
   </div>
 
   <script>
-    const ESP_BASE = "http://192.168.4.1";
+    const ESP_BASE = (location.hostname === "192.168.4.1") ? "" : "http://192.168.4.1";
     let currentAc = 1;
     let currentTv = 1;
     const acTemps = { 1: 16, 2: 16, 3: 16, 4: 16, 5: 16 };
@@ -138,6 +138,16 @@
       if (btnEl) btnEl.classList.add("active");
     }
 
+    function setConnectedState(connected) {
+      if (connected) {
+        badge.textContent = "ESP Connected - Ready to Control";
+        badge.className = "badge online";
+      } else {
+        badge.textContent = "ESP Wi-Fi Not Connected";
+        badge.className = "badge offline";
+      }
+    }
+
     async function pollEsp() {
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), 1200);
@@ -146,8 +156,7 @@
         clearTimeout(timer);
         if (!res.ok) throw new Error("HTTP");
         const data = await res.json();
-        badge.textContent = "ESP Connected - Ready to Control";
-        badge.className = "badge online";
+        setConnectedState(true);
         if (data.ssid) {
           apName.textContent = data.ssid;
           if (document.activeElement !== document.getElementById("wifiSsid")) {
@@ -161,8 +170,7 @@
         }
       } catch (e) {
         clearTimeout(timer);
-        badge.textContent = "ESP Wi-Fi Not Connected (Preview Mode)";
-        badge.className = "badge offline";
+        setConnectedState(false);
       }
     }
 
@@ -180,9 +188,9 @@
           acTempVal.textContent = data.temp;
         }
         if (data.status) learnStatus.textContent = data.status;
-        badge.textContent = "ESP Connected - Ready to Control";
-        badge.className = "badge online";
+        setConnectedState(Boolean(data.ok !== false));
       } catch (err) {
+        setConnectedState(false);
         learnStatus.textContent = "Not connected to ESP Wi-Fi (192.168.4.1). Please connect to the ESP AP first.";
       }
     }
